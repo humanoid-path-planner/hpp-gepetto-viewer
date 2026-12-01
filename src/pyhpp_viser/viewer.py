@@ -85,6 +85,7 @@ class _PathPlayerState:
 class _DisplayState:
     collisions: bool = False
     contact_surfaces: bool = False
+    shadows: bool = False
     visuals: bool = True
 
 
@@ -424,6 +425,7 @@ class Viewer(BaseVisualizer):
         else:
             self.viewer = viser.ViserServer(host=host, port=int(port))
             Viewer._shared_server = self.viewer
+        self.displayShadows(self._display.shadows)
 
         if open:
             import webbrowser
@@ -2586,6 +2588,11 @@ class Viewer(BaseVisualizer):
             visibility, geometry_type=pin.GeometryType.VISUAL
         )
 
+    def displayShadows(self, visibility):
+        """Set whether the default lights cast shadows or not."""
+        self._display.shadows = visibility
+        self.viewer.scene.configure_default_lights(cast_shadow=visibility)
+
     def displayFrames(self, visibility):
         """Set whether to display all model frames."""
         if visibility:
@@ -3076,6 +3083,9 @@ class Viewer(BaseVisualizer):
         contacts_checkbox = self.viewer.gui.add_checkbox(
             "Show Contact Surfaces", initial_value=False
         )
+        shadows_checkbox = self.viewer.gui.add_checkbox(
+            "Show Shadows", initial_value=self._display.shadows
+        )
         rates_folder = self.viewer.gui.add_folder("Playback Update Rates")
         with rates_folder:
             visual_rate_slider = self.viewer.gui.add_slider(
@@ -3107,6 +3117,10 @@ class Viewer(BaseVisualizer):
         @col_checkbox.on_update
         def _(_):
             self.displayCollisions(col_checkbox.value)
+
+        @shadows_checkbox.on_update
+        def _(_):
+            self.displayShadows(shadows_checkbox.value)
 
         @contacts_checkbox.on_update
         def _(_):

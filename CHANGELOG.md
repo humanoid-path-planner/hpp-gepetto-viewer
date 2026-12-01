@@ -6,6 +6,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ## [Unreleased]
 
+- [viser] Turn shadows off by default, add a Show Shadows toggle
 - [viser] Skip hidden frames when updating frame poses
 - [rviz] Import pyhpp_plot only when launching the graph viewer
 - [viser] Compare and customize trajectories from multiple paths
