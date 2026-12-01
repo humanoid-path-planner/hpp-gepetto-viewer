@@ -35,6 +35,10 @@ else:
 
 MESH_TYPES = (hppfcl.BVHModelBase, hppfcl.HeightFieldOBBRSS, hppfcl.HeightFieldAABB)
 
+# Larger meshes are not clickable by default: the browser tests every triangle
+# of clickable meshes on each pointer move.
+CLICKABLE_TRIANGLE_LIMIT = 20000
+
 _FRAME_TYPE_GROUPS = {
     pin.FrameType.OP_FRAME: "op_frames",
     pin.FrameType.JOINT: "joints",
@@ -85,6 +89,8 @@ class _PathPlayerState:
 class _DisplayState:
     collisions: bool = False
     contact_surfaces: bool = False
+    large_mesh_clicks: bool = False
+    shadows: bool = False
     visuals: bool = True
 
 
@@ -222,6 +228,7 @@ class Viewer(BaseVisualizer):
         self._path_player = _PathPlayerState()
         self._selection = _SelectionState()
         self._node_to_geom_info = {}
+        self._large_meshes = []
         self.viewerRootNodeName = None
         self.framesRootNodeName = None
         self.framesRootFrame = None
@@ -424,6 +431,7 @@ class Viewer(BaseVisualizer):
         else:
             self.viewer = viser.ViserServer(host=host, port=int(port))
             Viewer._shared_server = self.viewer
+        self.displayShadows(self._display.shadows)
 
         if open:
             import webbrowser
@@ -453,6 +461,7 @@ class Viewer(BaseVisualizer):
         self._visual_display_handles = []
         self._collision_geometry_frames = []
         self._node_to_geom_info = {}
+        self._large_meshes = []
         self._contact_surface_frames = {}
         self._contact_surface_joints = {}
         self._contact_surfaces_root = None
@@ -1168,6 +1177,14 @@ class Viewer(BaseVisualizer):
         @handle.on_click
         def _on_mesh_click(_):
             self._select_node(node_name)
+
+    def _register_mesh_click(self, handle, triangles, register):
+        """Register a click callback, or defer it if the mesh is large."""
+        if triangles > CLICKABLE_TRIANGLE_LIMIT:
+            self._large_meshes.append((handle, register))
+            if not self._display.large_mesh_clicks:
+                return
+        register()
 
     def _register_individual_frame_click_callback(self, handle, frame_id):
         """Register a click callback on an individual frame handle."""
@@ -1984,7 +2001,11 @@ class Viewer(BaseVisualizer):
             is_static=group["is_static"],
         )
         self._visual_batched_geometry_frames.append(batch)
-        self._register_batched_geometry_click_callback(batch)
+        self._register_mesh_click(
+            handle,
+            len(mesh.faces),
+            lambda: self._register_batched_geometry_click_callback(batch),
+        )
         return True
 
     def _load_simple_batch_mesh(self, mesh_path):
@@ -2030,6 +2051,7 @@ class Viewer(BaseVisualizer):
         )
 
         try:
+            triangles = 0
             if isinstance(geom, hppfcl.Box):
                 frame = self.viewer.scene.add_box(
                     node_name,
@@ -2086,7 +2108,7 @@ class Viewer(BaseVisualizer):
                     scale=mesh_scale,
                 )
             elif isinstance(geom, MESH_TYPES):
-                frame = self._add_mesh_from_path(
+                frame, triangles = self._add_mesh_from_path(
                     node_name,
                     geometry_object.meshPath,
                     color_override,
@@ -2095,7 +2117,7 @@ class Viewer(BaseVisualizer):
                 )
             elif isinstance(geom, hppfcl.Convex):
                 if len(geometry_object.meshPath) > 0:
-                    frame = self._add_mesh_from_path(
+                    frame, triangles = self._add_mesh_from_path(
                         node_name,
                         geometry_object.meshPath,
                         color_override,
@@ -2124,7 +2146,11 @@ class Viewer(BaseVisualizer):
             frames = [frame]
             self.viser_frames[node_name] = frame
             self._node_to_geom_info[node_name] = geom_info
-            self._register_click_callback(frame, node_name)
+            self._register_mesh_click(
+                frame,
+                triangles,
+                lambda: self._register_click_callback(frame, node_name),
+            )
 
             geom_model = (
                 self.collision_model
@@ -2156,10 +2182,12 @@ class Viewer(BaseVisualizer):
     def _add_mesh_from_path(
         self, name, mesh_path, color, use_embedded_colors, scale=1.0
     ):
-        """Load a mesh from a file."""
-        return self._load_standard_mesh(
-            name, mesh_path, color, use_embedded_colors, scale=scale
+        """Load a mesh from a file, return its handle and triangle count."""
+        mesh = self._load_mesh(mesh_path)
+        handle = self._load_standard_mesh(
+            name, mesh, color, use_embedded_colors, scale=scale
         )
+        return handle, len(mesh.faces)
 
     def _load_mesh(self, mesh_path):
         try:
@@ -2173,12 +2201,8 @@ class Viewer(BaseVisualizer):
                 raise ImportError(msg) from exc
             raise
 
-    def _load_standard_mesh(
-        self, name, mesh_path, color, use_embedded_colors, scale=1.0
-    ):
-        """Load a mesh using trimesh, preserving embedded colors when requested."""
-        mesh = self._load_mesh(mesh_path)
-
+    def _load_standard_mesh(self, name, mesh, color, use_embedded_colors, scale=1.0):
+        """Add a trimesh mesh, preserving embedded colors when requested."""
         # if we should use embedded colors and no explicit override, use trimesh mesh
         if use_embedded_colors and color is None:
             return self.viewer.scene.add_mesh_trimesh(name, mesh, scale=scale)
@@ -2541,7 +2565,7 @@ class Viewer(BaseVisualizer):
         self._profile_since(f"{label}.queue_batched_transforms", queue_start)
 
     def updateFrames(self):
-        """Update the position and orientation of all frames."""
+        """Update the position and orientation of visible frames."""
         total_start = self._profile_start()
         pin_start = self._profile_start()
         pin.updateFramePlacements(self.model, self.data)
@@ -2550,6 +2574,8 @@ class Viewer(BaseVisualizer):
         for group_state in self._frame_groups.values():
             fill_start = self._profile_start()
             for handle, frame_id in zip(group_state.handles, group_state.frame_ids):
+                if not handle.visible:
+                    continue
                 M = self.data.oMf[frame_id]
                 handle.position = M.translation
                 handle.wxyz = pin.Quaternion(M.rotation).coeffs()[[3, 0, 1, 2]]
@@ -2583,6 +2609,26 @@ class Viewer(BaseVisualizer):
         self._set_landmarks_visibility(
             visibility, geometry_type=pin.GeometryType.VISUAL
         )
+
+    def displayShadows(self, visibility):
+        """Set whether the default lights cast shadows or not."""
+        self._display.shadows = visibility
+        self.viewer.scene.configure_default_lights(cast_shadow=visibility)
+
+    def setLargeMeshesClickable(self, clickable):
+        """Set whether meshes over CLICKABLE_TRIANGLE_LIMIT triangles can be clicked.
+
+        The browser tests every triangle of clickable meshes on each pointer
+        move, which slows camera moves on large meshes.
+        """
+        if clickable == self._display.large_mesh_clicks:
+            return
+        self._display.large_mesh_clicks = clickable
+        for handle, register in self._large_meshes:
+            if clickable:
+                register()
+            else:
+                handle.remove_click_callback("all")
 
     def displayFrames(self, visibility):
         """Set whether to display all model frames."""
@@ -3074,6 +3120,14 @@ class Viewer(BaseVisualizer):
         contacts_checkbox = self.viewer.gui.add_checkbox(
             "Show Contact Surfaces", initial_value=False
         )
+        shadows_checkbox = self.viewer.gui.add_checkbox(
+            "Show Shadows", initial_value=self._display.shadows
+        )
+        large_meshes_checkbox = self.viewer.gui.add_checkbox(
+            "Select Large Meshes",
+            initial_value=self._display.large_mesh_clicks,
+            hint=f"Meshes over {CLICKABLE_TRIANGLE_LIMIT} triangles; slows camera moves",
+        )
         rates_folder = self.viewer.gui.add_folder("Playback Update Rates")
         with rates_folder:
             visual_rate_slider = self.viewer.gui.add_slider(
@@ -3105,6 +3159,14 @@ class Viewer(BaseVisualizer):
         @col_checkbox.on_update
         def _(_):
             self.displayCollisions(col_checkbox.value)
+
+        @shadows_checkbox.on_update
+        def _(_):
+            self.displayShadows(shadows_checkbox.value)
+
+        @large_meshes_checkbox.on_update
+        def _(_):
+            self.setLargeMeshesClickable(large_meshes_checkbox.value)
 
         @contacts_checkbox.on_update
         def _(_):
