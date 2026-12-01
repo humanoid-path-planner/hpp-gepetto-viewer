@@ -2541,7 +2541,7 @@ class Viewer(BaseVisualizer):
         self._profile_since(f"{label}.queue_batched_transforms", queue_start)
 
     def updateFrames(self):
-        """Update the position and orientation of all frames."""
+        """Update the position and orientation of visible frames."""
         total_start = self._profile_start()
         pin_start = self._profile_start()
         pin.updateFramePlacements(self.model, self.data)
@@ -2550,6 +2550,8 @@ class Viewer(BaseVisualizer):
         for group_state in self._frame_groups.values():
             fill_start = self._profile_start()
             for handle, frame_id in zip(group_state.handles, group_state.frame_ids):
+                if not handle.visible:
+                    continue
                 M = self.data.oMf[frame_id]
                 handle.position = M.translation
                 handle.wxyz = pin.Quaternion(M.rotation).coeffs()[[3, 0, 1, 2]]
