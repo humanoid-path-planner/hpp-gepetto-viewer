@@ -3210,7 +3210,6 @@ class Viewer(BaseVisualizer):
             thread.start()
         except Exception as exc:
             print(f"Failed to launch graph viewer: {exc}")
-            pass
 
     def _on_config_generated(self, config, label):
         """Called from graph viewer thread when config is generated."""

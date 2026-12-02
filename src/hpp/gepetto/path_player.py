@@ -202,7 +202,7 @@ class PathPlayer:
             sz = self.publisher.robot.getJointConfigSize(jn)
             filter.extend(list(range(rk, rk + sz)))
             if sz > 1:
-                labels.extend([jn + str(x) for x in range(0, sz)])
+                labels.extend([jn + str(x) for x in range(sz)])
             else:
                 labels.append(jn)
 

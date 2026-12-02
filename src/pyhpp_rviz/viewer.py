@@ -2,13 +2,12 @@ import threading
 
 import numpy as np
 import pinocchio.pinocchio_pywrap_default as pin
-import pyhpp.core as core
 import rclpy
 from geometry_msgs.msg import PoseStamped, TransformStamped
 from hpp_rviz.msg import HppVectorConfiguration, Landmark, PathInfo, PinocchioJoint
 from nav_msgs.msg import Path
 from pinocchio.visualize import BaseVisualizer
-from pyhpp import tools
+from pyhpp import core, tools
 from pyhpp.manipulation import Device, modelsInfo
 from pyhpp_plot.graph_viewer_thread import GraphViewerThread
 from rclpy.executors import MultiThreadedExecutor
@@ -477,7 +476,6 @@ class RVizVisualizer(BaseVisualizer):
             thread.start()
         except Exception as exc:
             print(f"Failed to launch graph viewer: {exc}")
-            pass
 
     def _on_config_generated(self, config, label):
         """Called from graph viewer thread when config is generated."""
