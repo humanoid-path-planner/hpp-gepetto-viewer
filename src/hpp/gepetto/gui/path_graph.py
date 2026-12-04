@@ -127,7 +127,7 @@ class Velocities:
         # For each arrow to plot, there are
         # - a node
         # - a getter
-        self.getters = dict()
+        self.getters = {}
 
     def connect(self):
         if not self.connected:
@@ -204,13 +204,13 @@ class DataQCP:
         self.x = x
         self.ys = ys
         pl = self.plugin.client.problem.pathLength(pid)
-        if not self.pathLength == pl or not self.pathId == pid or not self.dl == dl:
+        if self.pathLength != pl or self.pathId != pid or self.dl != dl:
             self.dataAreOld = True
             self.pathId = pid
             self.pathLength = pl
             self.dl = dl
             self.le = 0
-            self.datas = list()
+            self.datas = []
         else:
             self.dataAreOld = False
         self.qcp.clearGraphs()
@@ -365,7 +365,7 @@ class QCPWidget(QtGui.QWidget):
         idxX = self.xselect.currentIndex
         x = (self.xselect.itemText(idxX), int(self.xselect.itemData(idxX)) + 1)
 
-        ys = list()
+        ys = []
         for elt in self.plugin.yselectcb:
             cb = elt[0]
             if cb.checked:
@@ -408,11 +408,11 @@ class QCPWidget(QtGui.QWidget):
         try:
             if self.data.x[1] > 0:
                 return
-        except Exception:
+        except Exception:  # noqa: BLE001
             return
         try:  # Qt 5
             x = event.localPos().x()
-        except Exception:  # Qt 4
+        except Exception:  # Qt 4  # noqa: BLE001
             x = event.posF().x()
         t = self.qcpWidget.xAxis().pixelToCoord(x)
         self.plugin.pathPlayer.setCurrentTime(t)
@@ -444,10 +444,10 @@ class Plugin(QtGui.QDockWidget):
         self.jointgroupcreator = self.main.getFromSlot("requestCreateJointGroup")
         self.comgroupcreator = self.main.getFromSlot("requestCreateComGroup")
         self.velocities = Velocities(self)
-        self.jointActions = dict()
+        self.jointActions = {}
         self.jointNames = None
 
-        self.qcpWidgets = list()
+        self.qcpWidgets = []
 
         # This avoids having a widget bigger than what it needs. It avoids having
         # a big dock widget and a small osg widget when creating the main osg widget.
@@ -489,7 +489,7 @@ class Plugin(QtGui.QDockWidget):
         # Left pane
         saLayout = QtGui.QVBoxLayout()
 
-        self.yselectcb = list()
+        self.yselectcb = []
         rank = 0
         for n in self.jointNames:
             size = self.client.robot.getJointConfigSize(n)

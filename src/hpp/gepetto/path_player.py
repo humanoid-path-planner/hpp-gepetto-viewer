@@ -28,6 +28,7 @@
 import math
 import pickle as pk
 import time
+from pathlib import Path
 
 import hpp.corbaserver.client
 import numpy as np
@@ -69,14 +70,15 @@ class PathPlayer:
             if elapsed < self.dt:
                 time.sleep(self.dt - elapsed)
 
-    def displayPath(self, pathId, color=[0.85, 0.75, 0.15, 0.9], jointName=0):
+    def displayPath(self, pathId, color=None, jointName=0):
         """
         Display the path of the desired joint
         By default, display the path of the root
         """
-        if jointName == 0:
-            if self.publisher.robot.rootJointType == "planar":
-                jointName = self.publisher.robot.tf_root + "_joint"
+        if color is None:
+            color = [0.85, 0.75, 0.15, 0.9]
+        if jointName == 0 and self.publisher.robot.rootJointType == "planar":
+            jointName = self.publisher.robot.tf_root + "_joint"
         pathPos = []
         length = self.end * self.client.problem.pathLength(pathId)
         t = self.start * self.client.problem.pathLength(pathId)
@@ -106,9 +108,8 @@ class PathPlayer:
                 "DisplayVelocityPath can only be used if the robot have at least "
                 "6 extraDof storing velocity and acceleration of the root."
             )
-        if jointName == 0:
-            if self.publisher.robot.rootJointType == "planar":
-                jointName = self.publisher.robot.tf_root + "_joint"
+        if jointName == 0 and self.publisher.robot.rootJointType == "planar":
+            jointName = self.publisher.robot.tf_root + "_joint"
         vmax = omniORB.any.from_any(
             self.client.problem.getParameter("Kinodynamic/velocityBound")
         ) * math.sqrt(2)
@@ -171,8 +172,8 @@ class PathPlayer:
         # First generate the datas
         length = self.end * self.client.problem.pathLength(pathId)
         t = self.start * self.client.problem.pathLength(pathId)
-        ts = list()
-        qs = list()
+        ts = []
+        qs = []
         while t < length:
             start = time.time()
             ts.append(t)
@@ -182,7 +183,7 @@ class PathPlayer:
                     self.publisher.robotConfig = qs[-1]
                     self.publisher.publishRobots()
                     self.publisher.client.gui.refresh()
-            except Exception:
+            except Exception:  # noqa: BLE001
                 qs.append([np.nan] * self.client.robot.getConfigSize())
                 if play:
                     self.publisher.publishRobots()
@@ -193,8 +194,8 @@ class PathPlayer:
                 time.sleep(self.dt - elapsed)
 
         # Filter the datas
-        filter = list()
-        labels = list()
+        filter = []
+        labels = []
         if jointNames is None:
             jointNames = self.publisher.robot.jointNames
         for jn in jointNames:
@@ -234,9 +235,8 @@ class PathPlayer:
             q = self.client.problem.configAtParam(pathId, t)
             tau.append(q)
             t += self.dt * self.speed
-        fh = open(fname, "wb")
-        pk.dump(tau, fh)
-        fh.close()
+        with Path(fname).open("wb") as fh:
+            pk.dump(tau, fh)
 
     def toFileAppend(self, pathId, fname):
         length = self.client.problem.pathLength(pathId)
@@ -246,19 +246,17 @@ class PathPlayer:
             q = self.client.problem.configAtParam(pathId, t)
             tau.append(q)
             t += self.dt
-        fh = open(fname, "a")
-        pk.dump(tau, fh)
-        fh.close()
+        with Path(fname).open("ab") as fh:
+            pk.dump(tau, fh)
 
     def getTrajFromFile(self, fname):
-        fh = open(fname, "rb")
-        tau = []
-        while 1:
-            try:
-                tau.append(pk.load(fh))
-            except EOFError:
-                break
-        fh.close()
+        with Path(fname).open("rb") as fh:
+            tau = []
+            while 1:
+                try:
+                    tau.append(pk.load(fh))
+                except EOFError:
+                    break
         return tau
 
     def fromFile(self, fname):

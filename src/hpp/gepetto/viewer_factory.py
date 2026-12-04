@@ -1,5 +1,3 @@
-#!/usr/bin/env python
-
 # BSD 2-Clause License
 
 # Copyright (c) 2014-2025, CNRS
@@ -50,7 +48,7 @@ class ViewerFactory:
         \\param problemSolver instance of
                hpp.corbaserver.problem_solver.ProblemSolver,
         """
-        self.guiRequest = list()
+        self.guiRequest = []
         self.problemSolver = problemSolver
         self.robot = problemSolver.robot
 
@@ -72,13 +70,12 @@ class ViewerFactory:
         \\param guiOnly whether to control only gepetto-viewer-server
         """
         if isinstance(guiOnly, str):
-            raise ValueError(
-                "You passed 3 strings to loadObstacleModel. Likely, "
-                "you use the old API.\n"
-                "Please replace `loadObstacleModel('my_package', 'file', 'name')`\n"
-                "by             `loadObstacleModel("
-                "'package://my_package/urdf/file.urdf', 'name')`"
-            )
+            err = """
+            You passed 3 strings to loadObstacleModel. Likely, you use the old API.
+            Please replace `loadObstacleModel('my_package', 'file', 'name')`
+            by             `loadObstacleModel('package://my_package/urdf/file.urdf', 'name')`
+            """
+            raise TypeError(err)
         loc = locals().copy()
         if not guiOnly:
             self.problemSolver.loadObstacleFromUrdf(filename, prefix + "/")
@@ -125,7 +122,7 @@ class ViewerFactory:
         # 1. Only the last one is meaningful for display.
         # 2. Memory footprint grows linearly with the number of calls if we keep all the calls.
         oldGuiRequest = self.guiRequest
-        self.guiRequest = list()
+        self.guiRequest = []
         for func, kwargs in oldGuiRequest:
             if func != Viewer.loadPointCloudFromPoints or kwargs.get("name") != name:
                 self.guiRequest.append((func, kwargs))
@@ -158,10 +155,14 @@ class ViewerFactory:
         nameRoadmap,
         radiusSphere=0.01,
         sizeAxis=0.03,
-        colorNode=[1.0, 1.0, 1.0, 1.0],
-        colorEdge=[0.85, 0.75, 0.15, 0.7],
+        colorNode=None,
+        colorEdge=None,
         joint=None,
     ):
+        if colorEdge is None:
+            colorEdge = [0.85, 0.75, 0.15, 0.7]
+        if colorNode is None:
+            colorNode = [1.0, 1.0, 1.0, 1.0]
         loc = locals()
         self.guiRequest.append((Viewer.displayRoadmap, loc))
 
@@ -191,14 +192,14 @@ class ViewerFactory:
 
             try:
                 viewerClient = GuiClient(host=host)
-            except Exception as e:
+            except Exception:
                 if ghost:
                     print("Failed to connect to the viewer.")
                     print("Check whether gepetto-gui is properly started.")
                     viewerClient = _GhostViewerClient()
                 else:
-                    raise e
-        v = ViewerClass(self.problemSolver, viewerClient, ghost=ghost, *args, **kwargs)
+                    raise
+        v = ViewerClass(self.problemSolver, viewerClient, *args, ghost=ghost, **kwargs)
         v.removeLightSources = self.removeLightSources
         for call in self.guiRequest:
             kwargs = call[1].copy()

@@ -1,5 +1,3 @@
-#!/usr/bin/env python
-
 # BSD 2-Clause License
 
 # Copyright (c) 2014-2025, CNRS
@@ -155,13 +153,13 @@ class Viewer:
         if not viewerClient:
             try:
                 viewerClient = GuiClient()
-            except Exception as e:
+            except Exception:
                 if ghost:
                     print("Failed to connect to the viewer.")
                     print("Check whether gepetto-gui is properly started.")
                     viewerClient = _GhostViewerClient()
                 else:
-                    raise e
+                    raise
         self.createWindowAndScene(viewerClient, "hpp_")
         self.client = viewerClient
         self.callbacks = []
@@ -259,7 +257,7 @@ class Viewer:
         self.callbacks.append(cb)
 
     def buildRobotBodies(self):
-        self.robotBodies = list()
+        self.robotBodies = []
         # build list of pairs (robotName, objectName)
         for j in self.robot.getAllJointNames():
             self.robotBodies.extend(
@@ -281,8 +279,8 @@ class Viewer:
         pathID,
         radiusSphere=0.03,
         sizeAxis=0.09,
-        colorNode=[1, 0.0, 0.0, 1.0],
-        colorEdge=[1, 0.0, 0.0, 0.5],
+        colorNode=None,
+        colorEdge=None,
         joint=None,
     ):
         """
@@ -301,6 +299,10 @@ class Viewer:
         notes : the edges are always straight lines and doesn't represent the real
                 path beetwen the configurations of the nodes
         """
+        if colorEdge is None:
+            colorEdge = [1, 0.0, 0.0, 0.5]
+        if colorNode is None:
+            colorNode = [1, 0.0, 0.0, 1.0]
         ps = self.problemSolver
         gui = self.client.gui
         robot = self.robot
@@ -335,8 +337,8 @@ class Viewer:
         nameRoadmap,
         radiusSphere=0.01,
         sizeAxis=0.03,
-        colorNode=[1.0, 1.0, 1.0, 1.0],
-        colorEdge=[0.85, 0.75, 0.15, 0.7],
+        colorNode=None,
+        colorEdge=None,
         joint=None,
     ):
         """
@@ -355,6 +357,10 @@ class Viewer:
                 path beetwen the configurations of the nodes
         """
 
+        if colorEdge is None:
+            colorEdge = [0.85, 0.75, 0.15, 0.7]
+        if colorNode is None:
+            colorNode = [1.0, 1.0, 1.0, 1.0]
         ps = self.problemSolver
         gui = self.client.gui
         robot = self.robot
@@ -399,8 +405,8 @@ class Viewer:
         numberIt,
         radiusSphere=0.01,
         sizeAxis=0.03,
-        colorNode=[1.0, 1.0, 1.0, 1.0],
-        colorEdge=[0.85, 0.75, 0.15, 0.7],
+        colorNode=None,
+        colorEdge=None,
         joint=None,
     ):
         """
@@ -421,6 +427,10 @@ class Viewer:
 
         import time
 
+        if colorEdge is None:
+            colorEdge = [0.85, 0.75, 0.15, 0.7]
+        if colorNode is None:
+            colorNode = [1.0, 1.0, 1.0, 1.0]
         ps = self.problemSolver
         problem = self.problemSolver.client.problem
         gui = self.client.gui
@@ -594,63 +604,65 @@ class Viewer:
             [self.robot.getLinkPosition(o) for o in self.hppObjectNames],
         )
         # display velocity and acceleration arrows :
-        if self.displayArrows:
-            if self.robot.client.robot.getDimensionExtraConfigSpace() >= 6:
-                configSize = (
-                    self.robot.getConfigSize()
-                    - self.robot.client.robot.getDimensionExtraConfigSpace()
+        if (
+            self.displayArrows
+            and self.robot.client.robot.getDimensionExtraConfigSpace() >= 6
+        ):
+            configSize = (
+                self.robot.getConfigSize()
+                - self.robot.client.robot.getDimensionExtraConfigSpace()
+            )
+            q = self.robotConfig[::]
+            qV = (
+                q[0:3]
+                + Quaternion()
+                .fromTwoVector([1, 0, 0], q[configSize : configSize + 3])
+                .array.tolist()
+            )
+            qA = (
+                q[0:3]
+                + Quaternion()
+                .fromTwoVector([1, 0, 0], q[configSize + 3 : configSize + 6])
+                .array.tolist()
+            )
+            v = (
+                math.sqrt(
+                    q[configSize] * q[configSize]
+                    + q[configSize + 1] * q[configSize + 1]
+                    + q[configSize + 2] * q[configSize + 2]
                 )
-                q = self.robotConfig[::]
-                qV = (
-                    q[0:3]
-                    + Quaternion()
-                    .fromTwoVector([1, 0, 0], q[configSize : configSize + 3])
-                    .array.tolist()
+            ) / self.vmax
+            a = (
+                math.sqrt(
+                    q[configSize + 3] * q[configSize + 3]
+                    + q[configSize + 1 + 3] * q[configSize + 1 + 3]
+                    + q[configSize + 2 + 3] * q[configSize + 2 + 3]
                 )
-                qA = (
-                    q[0:3]
-                    + Quaternion()
-                    .fromTwoVector([1, 0, 0], q[configSize + 3 : configSize + 6])
-                    .array.tolist()
+            ) / self.amax
+            if v > 0:
+                self.client.gui.resizeArrow(
+                    "Vec_Velocity",
+                    self.arrowRadius,
+                    self.arrowMinSize + v * self.arrowMaxSize,
                 )
-                v = (
-                    math.sqrt(
-                        q[configSize] * q[configSize]
-                        + q[configSize + 1] * q[configSize + 1]
-                        + q[configSize + 2] * q[configSize + 2]
-                    )
-                ) / self.vmax
-                a = (
-                    math.sqrt(
-                        q[configSize + 3] * q[configSize + 3]
-                        + q[configSize + 1 + 3] * q[configSize + 1 + 3]
-                        + q[configSize + 2 + 3] * q[configSize + 2 + 3]
-                    )
-                ) / self.amax
-                if v > 0:
-                    self.client.gui.resizeArrow(
-                        "Vec_Velocity",
-                        self.arrowRadius,
-                        self.arrowMinSize + v * self.arrowMaxSize,
-                    )
-                    self.client.gui.applyConfiguration("Vec_Velocity", qV[0:7])
-                    self.client.gui.setVisibility("Vec_Velocity", "ALWAYS_ON_TOP")
-                else:
-                    self.client.gui.setVisibility("Vec_Velocity", "OFF")
-                    self.client.gui.resizeArrow("Vec_Velocity", self.arrowRadius, 0)
-                    self.client.gui.applyConfiguration("Vec_Velocity", qV[0:7])
-                if a > 0:
-                    self.client.gui.resizeArrow(
-                        "Vec_Acceleration",
-                        self.arrowRadius,
-                        self.arrowMinSize + a * self.arrowMaxSize,
-                    )
-                    self.client.gui.applyConfiguration("Vec_Acceleration", qA[0:7])
-                    self.client.gui.setVisibility("Vec_Acceleration", "ALWAYS_ON_TOP")
-                else:
-                    self.client.gui.setVisibility("Vec_Acceleration", "OFF")
-                    self.client.gui.resizeArrow("Vec_Acceleration", self.arrowRadius, 0)
-                    self.client.gui.applyConfiguration("Vec_Acceleration", qA[0:7])
+                self.client.gui.applyConfiguration("Vec_Velocity", qV[0:7])
+                self.client.gui.setVisibility("Vec_Velocity", "ALWAYS_ON_TOP")
+            else:
+                self.client.gui.setVisibility("Vec_Velocity", "OFF")
+                self.client.gui.resizeArrow("Vec_Velocity", self.arrowRadius, 0)
+                self.client.gui.applyConfiguration("Vec_Velocity", qV[0:7])
+            if a > 0:
+                self.client.gui.resizeArrow(
+                    "Vec_Acceleration",
+                    self.arrowRadius,
+                    self.arrowMinSize + a * self.arrowMaxSize,
+                )
+                self.client.gui.applyConfiguration("Vec_Acceleration", qA[0:7])
+                self.client.gui.setVisibility("Vec_Acceleration", "ALWAYS_ON_TOP")
+            else:
+                self.client.gui.setVisibility("Vec_Acceleration", "OFF")
+                self.client.gui.resizeArrow("Vec_Acceleration", self.arrowRadius, 0)
+                self.client.gui.applyConfiguration("Vec_Acceleration", qA[0:7])
         if self.displayCoM:
             name = "sphere_CoM"
             if (
