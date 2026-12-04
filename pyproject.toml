@@ -32,6 +32,7 @@ has-binaries = false
 
 [tool.ruff.lint]
 extend-select = ["I", "NPY", "RUF", "UP", "W"]
+ignore = ["N999"]
 
 [tool.tomlsort]
 all = true

@@ -1,5 +1,3 @@
-#!/usr/bin/env python
-
 # BSD 2-Clause License
 
 # Copyright (c) 2014-2025, CNRS
@@ -606,63 +604,65 @@ class Viewer:
             [self.robot.getLinkPosition(o) for o in self.hppObjectNames],
         )
         # display velocity and acceleration arrows :
-        if self.displayArrows:
-            if self.robot.client.robot.getDimensionExtraConfigSpace() >= 6:
-                configSize = (
-                    self.robot.getConfigSize()
-                    - self.robot.client.robot.getDimensionExtraConfigSpace()
+        if (
+            self.displayArrows
+            and self.robot.client.robot.getDimensionExtraConfigSpace() >= 6
+        ):
+            configSize = (
+                self.robot.getConfigSize()
+                - self.robot.client.robot.getDimensionExtraConfigSpace()
+            )
+            q = self.robotConfig[::]
+            qV = (
+                q[0:3]
+                + Quaternion()
+                .fromTwoVector([1, 0, 0], q[configSize : configSize + 3])
+                .array.tolist()
+            )
+            qA = (
+                q[0:3]
+                + Quaternion()
+                .fromTwoVector([1, 0, 0], q[configSize + 3 : configSize + 6])
+                .array.tolist()
+            )
+            v = (
+                math.sqrt(
+                    q[configSize] * q[configSize]
+                    + q[configSize + 1] * q[configSize + 1]
+                    + q[configSize + 2] * q[configSize + 2]
                 )
-                q = self.robotConfig[::]
-                qV = (
-                    q[0:3]
-                    + Quaternion()
-                    .fromTwoVector([1, 0, 0], q[configSize : configSize + 3])
-                    .array.tolist()
+            ) / self.vmax
+            a = (
+                math.sqrt(
+                    q[configSize + 3] * q[configSize + 3]
+                    + q[configSize + 1 + 3] * q[configSize + 1 + 3]
+                    + q[configSize + 2 + 3] * q[configSize + 2 + 3]
                 )
-                qA = (
-                    q[0:3]
-                    + Quaternion()
-                    .fromTwoVector([1, 0, 0], q[configSize + 3 : configSize + 6])
-                    .array.tolist()
+            ) / self.amax
+            if v > 0:
+                self.client.gui.resizeArrow(
+                    "Vec_Velocity",
+                    self.arrowRadius,
+                    self.arrowMinSize + v * self.arrowMaxSize,
                 )
-                v = (
-                    math.sqrt(
-                        q[configSize] * q[configSize]
-                        + q[configSize + 1] * q[configSize + 1]
-                        + q[configSize + 2] * q[configSize + 2]
-                    )
-                ) / self.vmax
-                a = (
-                    math.sqrt(
-                        q[configSize + 3] * q[configSize + 3]
-                        + q[configSize + 1 + 3] * q[configSize + 1 + 3]
-                        + q[configSize + 2 + 3] * q[configSize + 2 + 3]
-                    )
-                ) / self.amax
-                if v > 0:
-                    self.client.gui.resizeArrow(
-                        "Vec_Velocity",
-                        self.arrowRadius,
-                        self.arrowMinSize + v * self.arrowMaxSize,
-                    )
-                    self.client.gui.applyConfiguration("Vec_Velocity", qV[0:7])
-                    self.client.gui.setVisibility("Vec_Velocity", "ALWAYS_ON_TOP")
-                else:
-                    self.client.gui.setVisibility("Vec_Velocity", "OFF")
-                    self.client.gui.resizeArrow("Vec_Velocity", self.arrowRadius, 0)
-                    self.client.gui.applyConfiguration("Vec_Velocity", qV[0:7])
-                if a > 0:
-                    self.client.gui.resizeArrow(
-                        "Vec_Acceleration",
-                        self.arrowRadius,
-                        self.arrowMinSize + a * self.arrowMaxSize,
-                    )
-                    self.client.gui.applyConfiguration("Vec_Acceleration", qA[0:7])
-                    self.client.gui.setVisibility("Vec_Acceleration", "ALWAYS_ON_TOP")
-                else:
-                    self.client.gui.setVisibility("Vec_Acceleration", "OFF")
-                    self.client.gui.resizeArrow("Vec_Acceleration", self.arrowRadius, 0)
-                    self.client.gui.applyConfiguration("Vec_Acceleration", qA[0:7])
+                self.client.gui.applyConfiguration("Vec_Velocity", qV[0:7])
+                self.client.gui.setVisibility("Vec_Velocity", "ALWAYS_ON_TOP")
+            else:
+                self.client.gui.setVisibility("Vec_Velocity", "OFF")
+                self.client.gui.resizeArrow("Vec_Velocity", self.arrowRadius, 0)
+                self.client.gui.applyConfiguration("Vec_Velocity", qV[0:7])
+            if a > 0:
+                self.client.gui.resizeArrow(
+                    "Vec_Acceleration",
+                    self.arrowRadius,
+                    self.arrowMinSize + a * self.arrowMaxSize,
+                )
+                self.client.gui.applyConfiguration("Vec_Acceleration", qA[0:7])
+                self.client.gui.setVisibility("Vec_Acceleration", "ALWAYS_ON_TOP")
+            else:
+                self.client.gui.setVisibility("Vec_Acceleration", "OFF")
+                self.client.gui.resizeArrow("Vec_Acceleration", self.arrowRadius, 0)
+                self.client.gui.applyConfiguration("Vec_Acceleration", qA[0:7])
         if self.displayCoM:
             name = "sphere_CoM"
             if (

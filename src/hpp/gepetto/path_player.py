@@ -28,6 +28,7 @@
 import math
 import pickle as pk
 import time
+from pathlib import Path
 
 import hpp.corbaserver.client
 import numpy as np
@@ -234,9 +235,8 @@ class PathPlayer:
             q = self.client.problem.configAtParam(pathId, t)
             tau.append(q)
             t += self.dt * self.speed
-        fh = open(fname, "wb")
-        pk.dump(tau, fh)
-        fh.close()
+        with Path(fname).open("wb") as fh:
+            pk.dump(tau, fh)
 
     def toFileAppend(self, pathId, fname):
         length = self.client.problem.pathLength(pathId)
@@ -246,19 +246,17 @@ class PathPlayer:
             q = self.client.problem.configAtParam(pathId, t)
             tau.append(q)
             t += self.dt
-        fh = open(fname, "a")
-        pk.dump(tau, fh)
-        fh.close()
+        with Path(fname).open("ab") as fh:
+            pk.dump(tau, fh)
 
     def getTrajFromFile(self, fname):
-        fh = open(fname, "rb")
-        tau = []
-        while 1:
-            try:
-                tau.append(pk.load(fh))
-            except EOFError:
-                break
-        fh.close()
+        with Path(fname).open("rb") as fh:
+            tau = []
+            while 1:
+                try:
+                    tau.append(pk.load(fh))
+                except EOFError:
+                    break
         return tau
 
     def fromFile(self, fname):

@@ -1,5 +1,3 @@
-#!/usr/bin/env python
-
 # BSD 2-Clause License
 
 # Copyright (c) 2014-2025, CNRS - INRIA

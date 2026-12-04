@@ -1,5 +1,3 @@
-#!/usr/bin/env python
-
 # BSD 2-Clause License
 
 # Copyright (c) 2014-2025, CNRS
@@ -72,13 +70,12 @@ class ViewerFactory:
         \\param guiOnly whether to control only gepetto-viewer-server
         """
         if isinstance(guiOnly, str):
-            raise ValueError(
-                "You passed 3 strings to loadObstacleModel. Likely, "
-                "you use the old API.\n"
-                "Please replace `loadObstacleModel('my_package', 'file', 'name')`\n"
-                "by             `loadObstacleModel("
-                "'package://my_package/urdf/file.urdf', 'name')`"
-            )
+            err = """
+            You passed 3 strings to loadObstacleModel. Likely, you use the old API.
+            Please replace `loadObstacleModel('my_package', 'file', 'name')`
+            by             `loadObstacleModel('package://my_package/urdf/file.urdf', 'name')`
+            """
+            raise TypeError(err)
         loc = locals().copy()
         if not guiOnly:
             self.problemSolver.loadObstacleFromUrdf(filename, prefix + "/")
@@ -202,7 +199,7 @@ class ViewerFactory:
                     viewerClient = _GhostViewerClient()
                 else:
                     raise
-        v = ViewerClass(self.problemSolver, viewerClient, ghost=ghost, *args, **kwargs)
+        v = ViewerClass(self.problemSolver, viewerClient, *args, ghost=ghost, **kwargs)
         v.removeLightSources = self.removeLightSources
         for call in self.guiRequest:
             kwargs = call[1].copy()
