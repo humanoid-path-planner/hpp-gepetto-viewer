@@ -317,7 +317,7 @@ class Viewer:
         ):
             return False
         waypoints = ps.getWaypoints(pathID)[0]
-        for i in range(0, len(waypoints)):
+        for i in range(len(waypoints)):
             robot.setCurrentConfig(waypoints[i])
             currentPos = robot.getJointPosition(joint)
             gui.addNodeToRoadmap(nameRoadmap, currentPos)
@@ -380,10 +380,10 @@ class Viewer:
         gui.applyConfiguration(nameRoadmap + "/goal", robot.getJointPosition(joint))
         gui.addToGroup(nameRoadmap + "/goal", self.sceneName)
         # add all the nodes :
-        for i in range(0, ps.numberNodes()):
+        for i in range(ps.numberNodes()):
             robot.setCurrentConfig(ps.node(i))
             gui.addNodeToRoadmap(nameRoadmap, robot.getJointPosition(joint))
-        for i in range(0, ps.numberEdges()):
+        for i in range(ps.numberEdges()):
             robot.setCurrentConfig(ps.edge(i)[0])
             e0 = robot.getJointPosition(joint)[0:3]
             robot.setCurrentConfig(ps.edge(i)[1])
