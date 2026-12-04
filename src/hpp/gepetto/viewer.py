@@ -155,13 +155,13 @@ class Viewer:
         if not viewerClient:
             try:
                 viewerClient = GuiClient()
-            except Exception as e:
+            except Exception:
                 if ghost:
                     print("Failed to connect to the viewer.")
                     print("Check whether gepetto-gui is properly started.")
                     viewerClient = _GhostViewerClient()
                 else:
-                    raise e
+                    raise
         self.createWindowAndScene(viewerClient, "hpp_")
         self.client = viewerClient
         self.callbacks = []
@@ -259,7 +259,7 @@ class Viewer:
         self.callbacks.append(cb)
 
     def buildRobotBodies(self):
-        self.robotBodies = list()
+        self.robotBodies = []
         # build list of pairs (robotName, objectName)
         for j in self.robot.getAllJointNames():
             self.robotBodies.extend(
@@ -281,8 +281,8 @@ class Viewer:
         pathID,
         radiusSphere=0.03,
         sizeAxis=0.09,
-        colorNode=[1, 0.0, 0.0, 1.0],
-        colorEdge=[1, 0.0, 0.0, 0.5],
+        colorNode=None,
+        colorEdge=None,
         joint=None,
     ):
         """
@@ -301,6 +301,10 @@ class Viewer:
         notes : the edges are always straight lines and doesn't represent the real
                 path beetwen the configurations of the nodes
         """
+        if colorEdge is None:
+            colorEdge = [1, 0.0, 0.0, 0.5]
+        if colorNode is None:
+            colorNode = [1, 0.0, 0.0, 1.0]
         ps = self.problemSolver
         gui = self.client.gui
         robot = self.robot
@@ -335,8 +339,8 @@ class Viewer:
         nameRoadmap,
         radiusSphere=0.01,
         sizeAxis=0.03,
-        colorNode=[1.0, 1.0, 1.0, 1.0],
-        colorEdge=[0.85, 0.75, 0.15, 0.7],
+        colorNode=None,
+        colorEdge=None,
         joint=None,
     ):
         """
@@ -355,6 +359,10 @@ class Viewer:
                 path beetwen the configurations of the nodes
         """
 
+        if colorEdge is None:
+            colorEdge = [0.85, 0.75, 0.15, 0.7]
+        if colorNode is None:
+            colorNode = [1.0, 1.0, 1.0, 1.0]
         ps = self.problemSolver
         gui = self.client.gui
         robot = self.robot
@@ -399,8 +407,8 @@ class Viewer:
         numberIt,
         radiusSphere=0.01,
         sizeAxis=0.03,
-        colorNode=[1.0, 1.0, 1.0, 1.0],
-        colorEdge=[0.85, 0.75, 0.15, 0.7],
+        colorNode=None,
+        colorEdge=None,
         joint=None,
     ):
         """
@@ -421,6 +429,10 @@ class Viewer:
 
         import time
 
+        if colorEdge is None:
+            colorEdge = [0.85, 0.75, 0.15, 0.7]
+        if colorNode is None:
+            colorNode = [1.0, 1.0, 1.0, 1.0]
         ps = self.problemSolver
         problem = self.problemSolver.client.problem
         gui = self.client.gui

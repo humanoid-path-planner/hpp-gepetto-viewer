@@ -54,7 +54,7 @@ class Viewer(BaseVisualizer):
         self.robot = robot
         self.viewerRootNodeName = self.robot.name()
         super().__init__(robot.model(), robot.geomModel(), robot.visualModel())
-        self.frames = list()
+        self.frames = []
         self.initViewer()
 
     def __call__(self, q):
@@ -194,7 +194,7 @@ class Viewer(BaseVisualizer):
             return gui.addCone(
                 meshName, geom.radius, 2.0 * geom.halfLength, npToTuple(meshColor)
             )
-        elif isinstance(geom, hppfcl.Plane) or isinstance(geom, hppfcl.Halfspace):
+        elif isinstance(geom, (hppfcl.Plane, hppfcl.Halfspace)):
             res = gui.createGroup(meshName)
             if not res:
                 return False

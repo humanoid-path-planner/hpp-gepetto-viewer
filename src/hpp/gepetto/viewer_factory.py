@@ -50,7 +50,7 @@ class ViewerFactory:
         \\param problemSolver instance of
                hpp.corbaserver.problem_solver.ProblemSolver,
         """
-        self.guiRequest = list()
+        self.guiRequest = []
         self.problemSolver = problemSolver
         self.robot = problemSolver.robot
 
@@ -125,7 +125,7 @@ class ViewerFactory:
         # 1. Only the last one is meaningful for display.
         # 2. Memory footprint grows linearly with the number of calls if we keep all the calls.
         oldGuiRequest = self.guiRequest
-        self.guiRequest = list()
+        self.guiRequest = []
         for func, kwargs in oldGuiRequest:
             if func != Viewer.loadPointCloudFromPoints or kwargs.get("name") != name:
                 self.guiRequest.append((func, kwargs))
@@ -158,10 +158,14 @@ class ViewerFactory:
         nameRoadmap,
         radiusSphere=0.01,
         sizeAxis=0.03,
-        colorNode=[1.0, 1.0, 1.0, 1.0],
-        colorEdge=[0.85, 0.75, 0.15, 0.7],
+        colorNode=None,
+        colorEdge=None,
         joint=None,
     ):
+        if colorEdge is None:
+            colorEdge = [0.85, 0.75, 0.15, 0.7]
+        if colorNode is None:
+            colorNode = [1.0, 1.0, 1.0, 1.0]
         loc = locals()
         self.guiRequest.append((Viewer.displayRoadmap, loc))
 
@@ -191,13 +195,13 @@ class ViewerFactory:
 
             try:
                 viewerClient = GuiClient(host=host)
-            except Exception as e:
+            except Exception:
                 if ghost:
                     print("Failed to connect to the viewer.")
                     print("Check whether gepetto-gui is properly started.")
                     viewerClient = _GhostViewerClient()
                 else:
-                    raise e
+                    raise
         v = ViewerClass(self.problemSolver, viewerClient, ghost=ghost, *args, **kwargs)
         v.removeLightSources = self.removeLightSources
         for call in self.guiRequest:

@@ -69,14 +69,15 @@ class PathPlayer:
             if elapsed < self.dt:
                 time.sleep(self.dt - elapsed)
 
-    def displayPath(self, pathId, color=[0.85, 0.75, 0.15, 0.9], jointName=0):
+    def displayPath(self, pathId, color=None, jointName=0):
         """
         Display the path of the desired joint
         By default, display the path of the root
         """
-        if jointName == 0:
-            if self.publisher.robot.rootJointType == "planar":
-                jointName = self.publisher.robot.tf_root + "_joint"
+        if color is None:
+            color = [0.85, 0.75, 0.15, 0.9]
+        if jointName == 0 and self.publisher.robot.rootJointType == "planar":
+            jointName = self.publisher.robot.tf_root + "_joint"
         pathPos = []
         length = self.end * self.client.problem.pathLength(pathId)
         t = self.start * self.client.problem.pathLength(pathId)
@@ -106,9 +107,8 @@ class PathPlayer:
                 "DisplayVelocityPath can only be used if the robot have at least "
                 "6 extraDof storing velocity and acceleration of the root."
             )
-        if jointName == 0:
-            if self.publisher.robot.rootJointType == "planar":
-                jointName = self.publisher.robot.tf_root + "_joint"
+        if jointName == 0 and self.publisher.robot.rootJointType == "planar":
+            jointName = self.publisher.robot.tf_root + "_joint"
         vmax = omniORB.any.from_any(
             self.client.problem.getParameter("Kinodynamic/velocityBound")
         ) * math.sqrt(2)
@@ -171,8 +171,8 @@ class PathPlayer:
         # First generate the datas
         length = self.end * self.client.problem.pathLength(pathId)
         t = self.start * self.client.problem.pathLength(pathId)
-        ts = list()
-        qs = list()
+        ts = []
+        qs = []
         while t < length:
             start = time.time()
             ts.append(t)
@@ -193,8 +193,8 @@ class PathPlayer:
                 time.sleep(self.dt - elapsed)
 
         # Filter the datas
-        filter = list()
-        labels = list()
+        filter = []
+        labels = []
         if jointNames is None:
             jointNames = self.publisher.robot.jointNames
         for jn in jointNames:

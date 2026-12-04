@@ -1809,7 +1809,7 @@ class Viewer(BaseVisualizer):
             color_override is None
             and use_embedded_colors
             and len(mesh_path) > 0
-            and (isinstance(geom, MESH_TYPES) or isinstance(geom, hppfcl.Convex))
+            and (isinstance(geom, (MESH_TYPES, hppfcl.Convex)))
         ):
             real_mesh_path = os.path.realpath(mesh_path)
             key = (batch_parent_path, is_static, "mesh_path", real_mesh_path)
@@ -1828,7 +1828,7 @@ class Viewer(BaseVisualizer):
         if (
             color_override is not None
             and len(mesh_path) > 0
-            and (isinstance(geom, MESH_TYPES) or isinstance(geom, hppfcl.Convex))
+            and (isinstance(geom, (MESH_TYPES, hppfcl.Convex)))
         ):
             real_mesh_path = os.path.realpath(mesh_path)
             key = (
