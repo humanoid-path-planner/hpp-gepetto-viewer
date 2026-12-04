@@ -474,7 +474,7 @@ class RVizVisualizer(BaseVisualizer):
             )
             self._graph_thread = thread
             thread.start()
-        except Exception as exc:
+        except Exception as exc:  # noqa: BLE001
             print(f"Failed to launch graph viewer: {exc}")
 
     def _on_config_generated(self, config, label):
@@ -498,7 +498,7 @@ class RVizVisualizer(BaseVisualizer):
     def setBackgroundColor(self, *args, **kwargs):
         pass
 
-    def setCameraPose(self, pose: np.ndarray = np.eye(4)):
+    def setCameraPose(self, pose: np.ndarray = np.eye(4)):  # noqa: B008
         pass
 
     def setCameraPosition(self, position):

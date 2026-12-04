@@ -1922,7 +1922,7 @@ class Viewer(BaseVisualizer):
             if group["kind"] == "mesh_simple":
                 try:
                     mesh = self._load_simple_batch_mesh(mesh)
-                except Exception as exc:
+                except Exception as exc:  # noqa: BLE001
                     warnings.warn(
                         f"Failed to batch visual mesh {mesh}: {exc}",
                         UserWarning,
@@ -1952,7 +1952,7 @@ class Viewer(BaseVisualizer):
                     batched_scales=mesh_scales,
                     visible=self._display.visuals,
                 )
-            except Exception as exc:
+            except Exception as exc:  # noqa: BLE001
                 warnings.warn(
                     f"Failed to batch visual mesh {group['mesh_source']}: {exc}",
                     UserWarning,
@@ -2146,7 +2146,7 @@ class Viewer(BaseVisualizer):
             if self._scene_frame_tree_root is not None:
                 self._rebuild_scene_frame_tree()
 
-        except Exception as e:
+        except Exception as e:  # noqa: BLE001
             msg = (
                 "Error while loading geometry object: "
                 f"{geometry_object.name}\nError message:\n{e}"
@@ -2654,7 +2654,7 @@ class Viewer(BaseVisualizer):
                         "type": "contact_surface",
                     }
                     self._register_click_callback(mesh_handle, node_name)
-                except Exception as e:
+                except Exception as e:  # noqa: BLE001
                     warnings.warn(
                         f"Failed to create contact surface {surface_name}: {e}",
                         UserWarning,
@@ -3208,7 +3208,7 @@ class Viewer(BaseVisualizer):
             )
             self._graph_thread = thread
             thread.start()
-        except Exception as exc:
+        except Exception as exc:  # noqa: BLE001
             print(f"Failed to launch graph viewer: {exc}")
 
     def _on_config_generated(self, config, label):

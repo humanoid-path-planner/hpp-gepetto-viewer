@@ -183,7 +183,7 @@ class PathPlayer:
                     self.publisher.robotConfig = qs[-1]
                     self.publisher.publishRobots()
                     self.publisher.client.gui.refresh()
-            except Exception:
+            except Exception:  # noqa: BLE001
                 qs.append([np.nan] * self.client.robot.getConfigSize())
                 if play:
                     self.publisher.publishRobots()

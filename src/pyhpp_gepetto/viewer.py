@@ -260,7 +260,7 @@ class Viewer(BaseVisualizer):
                     self.client.gui.removeLightSources(meshName)
             if not success:
                 return
-        except Exception as e:
+        except Exception as e:  # noqa: BLE001
             msg = (
                 "Error while loading geometry object: "
                 f"{geometry_object.name}\nError message:\n{e}"

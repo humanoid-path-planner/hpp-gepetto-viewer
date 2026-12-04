@@ -408,11 +408,11 @@ class QCPWidget(QtGui.QWidget):
         try:
             if self.data.x[1] > 0:
                 return
-        except Exception:
+        except Exception:  # noqa: BLE001
             return
         try:  # Qt 5
             x = event.localPos().x()
-        except Exception:  # Qt 4
+        except Exception:  # Qt 4  # noqa: BLE001
             x = event.posF().x()
         t = self.qcpWidget.xAxis().pixelToCoord(x)
         self.plugin.pathPlayer.setCurrentTime(t)
