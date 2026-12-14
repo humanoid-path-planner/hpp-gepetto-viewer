@@ -6,6 +6,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ## [Unreleased]
 
+- [package.xml] hpp-python is a build dependency
 - [viser] Make meshes over 20000 triangles clickable only on demand
 - [viser] Turn shadows off by default, add a Show Shadows toggle
 - [viser] Skip hidden frames when updating frame poses
